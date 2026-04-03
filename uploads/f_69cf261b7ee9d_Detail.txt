@@ -1,0 +1,5 @@
+[INFORMATION]
+Projects=Ivysaur_GL;Ornith_GL;
+OSs=Windows 10 All X64;
+WHQL=Y,
+ProviderFullName=10004786 REALTEK

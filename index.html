@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="description" content="Messager — Internal Office Messenger. Komunikasi real-time antar karyawan di jaringan lokal."/>
+  <title>Messager — Office Chat</title>
+
+  <!-- Kendo UI -->
+  <link rel="stylesheet" href="assets/kendo/styles/kendo.common-material.min.css"/>
+  <link rel="stylesheet" href="assets/kendo/styles/kendo.material.min.css"/>
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="assets/fontawesome/css/all.min.css"/>
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="assets/css/app.css"/>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <div class="app-shell" id="appShell">
+
+    <!-- ═══════ HEADER ═══════ -->
+    <header class="app-header" id="appHeader">
+      <div class="brand" id="brandLogo">
+        <div class="brand-icon">
+          <i class="fa-solid fa-comments"></i>
+        </div>
+        <span class="brand-text">Messager</span>
+        <span class="brand-badge hide-sm">Office</span>
+      </div>
+      <div class="header-right">
+        <div class="header-user" id="headerUser">
+          <div class="header-avatar">
+            <i class="fa-solid fa-user"></i>
+          </div>
+          <span class="header-name" id="meName">—</span>
+        </div>
+        <button class="header-btn" id="btnSearch" title="Cari pesan" aria-label="Search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </button>
+        <button class="header-btn" id="btnRefreshUsers" title="Contacts" aria-label="Contacts">
+          <i class="fa-solid fa-users"></i>
+        </button>
+        <button class="header-btn" id="btnClearAllChats" title="Hapus semua riwayat chat" aria-label="Clear All Chats">
+          <i class="fa-solid fa-broom"></i>
+        </button>
+        <button class="header-btn" id="btnChangeAdminPass" style="display:none;" title="Ganti Password Server" aria-label="Ganti Password">
+          <i class="fa-solid fa-key"></i>
+        </button>
+        <button class="header-btn header-btn-danger" id="btnClearAllUsers" style="display:none;" title="Reset Server (Hapus Semua User)" aria-label="Clear All Users">
+          <i class="fa-solid fa-skull"></i>
+        </button>
+        <button class="header-btn header-btn-danger" id="btnLogout" title="Keluar" aria-label="Logout">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ═══════ MAIN AREA ═══════ -->
+    <main class="app-main" id="appMain">
+
+      <!-- ─── SIDEBAR ─── -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-top">
+          <div class="sidebar-search" id="sidebarSearch">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchContactInput" placeholder="Cari kontak..." autocomplete="off"/>
+          </div>
+        </div>
+        <div class="sidebar-list">
+          <div class="list-title"><i class="fa-solid fa-circle" style="color:#25d366;font-size:8px"></i> Kontak</div>
+          <div id="userList"></div>
+        </div>
+      </aside>
+
+      <!-- ─── CHAT PANE ─── -->
+      <section class="chat-pane" id="chatPane">
+        <!-- Chat Top Bar -->
+        <div class="chat-top" id="chatTop">
+          <div class="chat-peer">
+            <button class="mobile-menu-btn" id="btnMobileMenu" title="Menu" aria-label="Menu">
+              <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="peer-avatar" id="peerAvatarWrap">
+              <i class="fa-solid fa-user"></i>
+            </div>
+            <div>
+              <div class="peer-name" id="peerName">Pilih kontak</div>
+              <div class="peer-sub" id="peerSub">Pilih kontak dari daftar di samping</div>
+            </div>
+          </div>
+          <div class="chat-tools">
+            <button class="header-btn" id="btnSearchChat" title="Cari pesan"><i class="fa-solid fa-magnifying-glass"></i></button>
+            <button class="header-btn" id="btnClearChat" title="Hapus percakapan"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+        </div>
+
+        <!-- Search Chat Bar (hidden by default) -->
+        <div class="search-chat-bar" id="searchChatBar" style="display:none">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="searchChatInput" placeholder="Cari dalam percakapan..." autocomplete="off"/>
+          <button class="search-close-btn" id="btnCloseSearchChat"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- Typing indicator -->
+        <div class="typing-bar" id="typingBar" style="display:none">
+          <div class="typing-dots">
+            <span></span><span></span><span></span>
+          </div>
+          <span class="typing-text">sedang mengetik...</span>
+        </div>
+
+        <!-- Welcome screen (shown when no peer selected) -->
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-inner">
+            <div class="welcome-icon">
+              <i class="fa-solid fa-comments"></i>
+            </div>
+            <h2>Messager</h2>
+            <p>Kirim dan terima pesan secara real-time.<br/>Pilih kontak untuk memulai percakapan.</p>
+            <div class="welcome-features">
+              <div class="welcome-feat"><i class="fa-solid fa-bolt"></i> Real-time</div>
+              <div class="welcome-feat"><i class="fa-solid fa-lock"></i> Lokal & Privat</div>
+              <div class="welcome-feat"><i class="fa-solid fa-paperclip"></i> File Sharing</div>
+            </div>
+          </div>
+        </div>
+
+
+
+        <!-- Kendo Chat widget -->
+        <div id="chat" style="display:none"></div>
+
+        <!-- Hint -->
+        <div class="hint-line" id="hintLine" style="display:none">
+          <i class="fa-solid fa-shield-halved"></i> Pesan disimpan di server lokal — dienkripsi dalam perjalanan via jaringan internal.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ═══════ NICKNAME MODAL ═══════ -->
+  <div id="nicknameModal" style="display:none">
+    <div class="nick-wrap">
+      <div class="nick-header">
+        <div class="nick-icon">
+          <i class="fa-solid fa-comments"></i>
+        </div>
+        <div>
+          <div class="nick-title">Selamat Datang!</div>
+          <div class="nick-sub">Masukkan nama untuk mulai chat</div>
+        </div>
+      </div>
+      <div class="nick-field">
+        <label for="nicknameInput">Nickname</label>
+        <div class="nick-input-wrap">
+          <i class="fa-solid fa-user"></i>
+          <input id="nicknameInput" type="text" placeholder="Nama Anda..." maxlength="40" autocomplete="off"/>
+        </div>
+      </div>
+      <div id="nickError" class="nick-error" style="display:none"></div>
+      <div class="nick-actions">
+        <button id="btnNickSave" class="nick-btn">
+          <i class="fa-solid fa-arrow-right"></i> Masuk
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ EMOJI POPUP ═══════ -->
+  <div id="emojiPopup" style="display:none">
+    <div class="emoji-grid" id="emojiGrid"></div>
+  </div>
+
+  <!-- ═══════ FORWARD MODAL ═══════ -->
+  </div>
+
+  <!-- ═══════ ADMIN PASS MODAL ═══════ -->
+  <div id="adminPassModal" style="display:none">
+    <div class="admin-modal-body">
+      <p id="adminModalHint" class="admin-modal-hint">Silakan masukkan Password Admin:</p>
+      <div style="margin: 15px 0;">
+        <input id="adminModalPassInput" style="width:100%"/>
+      </div>
+      <div style="margin-top:20px;text-align:right">
+        <button id="btnAdminModalCancel" class="k-button" style="margin-right:8px">Batal</button>
+        <button id="btnAdminModalOk" class="k-button k-primary">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file picker -->
+  <input type="file" id="filePicker" style="display:none" 
+         accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.7z"/>
+
+  <!-- Kendo Notification host -->
+  <span id="appNotification"></span>
+
+  <!-- ═══════ SCRIPTS ═══════ -->
+  <script src="assets/kendo/js/jquery.min.js"></script>
+  <script src="assets/kendo/js/kendo.all.min.js"></script>
+
+  <!-- Socket.io client (loaded from Node.js server) -->
+  <script>
+    // Dynamically resolve Socket.io server URL (same hostname, port 3000)
+    (function(){
+      var host = window.location.hostname || 'localhost';
+      var script = document.createElement('script');
+      script.src = 'http://' + host + ':3000/socket.io/socket.io.js';
+      script.onerror = function(){
+        console.warn('[Messager] Socket.io client script failed to load from port 3000. Real-time features disabled.');
+        window.io = null;
+      };
+      document.head.appendChild(script);
+    })();
+  </script>
+
+  <!-- Boot data (PHP injects current user if session exists) -->
+  <script>
+    window.__MESSAGER_BOOT = { me: null };
+  </script>
+
+  <!-- App JS -->
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
