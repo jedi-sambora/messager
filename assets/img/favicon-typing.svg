@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Chat Bubble - WhatsApp Green -->
+  <defs>
+    <linearGradient id="bubbleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#25d366"/>
+      <stop offset="100%" style="stop-color:#128c7e"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- Main bubble -->
+  <path d="M32 8C18.7 8 8 17.3 8 28.8c0 6.5 3.2 12.3 8.3 16.2L14 56l12.3-6.5c1.8.5 3.7.8 5.7.8 13.3 0 24-9.3 24-20.8S45.3 8 32 8z" 
+        fill="url(#bubbleGrad)"/>
+  
+  <!-- Typing dots animation -->
+  <circle cx="24" cy="30" r="3" fill="white" opacity="0.9">
+    <animate attributeName="opacity" values="0.3;1;0.3" dur="1.2s" repeatCount="indefinite" begin="0s"/>
+  </circle>
+  <circle cx="32" cy="30" r="3" fill="white" opacity="0.9">
+    <animate attributeName="opacity" values="0.3;1;0.3" dur="1.2s" repeatCount="indefinite" begin="0.2s"/>
+  </circle>
+  <circle cx="40" cy="30" r="3" fill="white" opacity="0.9">
+    <animate attributeName="opacity" values="0.3;1;0.3" dur="1.2s" repeatCount="indefinite" begin="0.4s"/>
+  </circle>
+</svg>

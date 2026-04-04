@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Tab Blink - Messager</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon-default.svg"/>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+      background: #f0f2f5;
+    }
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    h1 {
+      color: #25d366;
+      margin-bottom: 20px;
+    }
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 10px 10px 10px 0;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: #25d366;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #20ba59;
+      transform: translateY(-2px);
+    }
+    .btn-warning {
+      background: #f59e0b;
+      color: white;
+    }
+    .btn-danger {
+      background: #ef4444;
+      color: white;
+    }
+    .status {
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      background: #e5e7eb;
+    }
+    .status.active {
+      background: #d1fae5;
+      border-left: 4px solid #10b981;
+    }
+    .status.inactive {
+      background: #fef3c7;
+      border-left: 4px solid #f59e0b;
+    }
+    .status.blinking {
+      background: #fee2e2;
+      border-left: 4px solid #ef4444;
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    code {
+      background: #1f2937;
+      color: #10b981;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    .log {
+      background: #1f2937;
+      color: #e5e7eb;
+      padding: 15px;
+      border-radius: 8px;
+      max-height: 300px;
+      overflow-y: auto;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .log-entry {
+      margin: 5px 0;
+      padding: 5px;
+      border-left: 3px solid #25d366;
+      padding-left: 10px;
+    }
+    .instructions {
+      background: #dbeafe;
+      padding: 20px;
+      border-radius: 8px;
+      border-left: 4px solid #3b82f6;
+    }
+    .instructions ol {
+      margin: 10px 0 0 20px;
+    }
+    .instructions li {
+      margin: 8px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>🔔 Test Tab Blink - Messager</h1>
+    <p>Halaman ini menguji fitur <strong>tab blinking</strong> untuk notifikasi pesan baru.</p>
+    
+    <div class="status active" id="statusTab">
+      <strong>Status:</strong> Tab Aktif
+    </div>
+
+    <div style="margin-top: 20px;">
+      <button class="btn btn-primary" onclick="simulateMessage()">
+        💬 Simulasi Pesan Baru
+      </button>
+      <button class="btn btn-warning" onclick="simulateTyping()">
+        ⌨️ Simulasi Typing
+      </button>
+      <button class="btn btn-danger" onclick="resetBlink()">
+        🔄 Reset
+      </button>
+    </div>
+
+    <div style="margin-top: 15px;">
+      <p><strong>Unread Count:</strong> <span id="unreadCount">0</span></p>
+      <p><strong>Tab Status:</strong> <span id="tabStatus">Active</span></p>
+      <p><strong>Blink Status:</strong> <span id="blinkStatus">Not Blinking</span></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📋 Instruksi Testing</h2>
+    <div class="instructions">
+      <ol>
+        <li><strong>Buka halaman ini</strong> di browser</li>
+        <li><strong>Buka tab baru</strong> (Ctrl+T) - JANGAN tutup halaman test</li>
+        <li><strong>Klik tombol "Simulasi Pesan Baru"</strong></li>
+        <li><strong>Lihat tab test ini</strong> - seharusnya:
+          <ul>
+            <li>✅ Favicon berubah (badge merah)</li>
+            <li>✅ Title tab berkedip: <code>Test Tab Blink</code> ↔ <code>(1) Pesan Baru</code></li>
+          </ul>
+        </li>
+        <li><strong>Kembali ke tab test</strong> - blinking berhenti otomatis</li>
+        <li><strong>Lihat Console</strong> (F12) untuk log debugging</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📝 Log</h2>
+    <div class="log" id="logContainer">
+      <div class="log-entry">Menunggu aksi...</div>
+    </div>
+  </div>
+
+  <script>
+    // ═══════ TAB BLINKING MANAGER ═══════
+    var TabManager = (function () {
+      var blinkInterval = null;
+      var blinkCount = 0;
+      var unreadCount = 0;
+      var isTabActive = true;
+      var originalTitle = document.title;
+      var isBlinking = false;
+
+      console.log('[TabManager] Initialized. Original title:', originalTitle);
+      addLog('TabManager initialized');
+
+      // Track tab visibility
+      document.addEventListener('visibilitychange', function () {
+        isTabActive = !document.hidden;
+        console.log('[TabManager] visibilitychange - isTabActive:', isTabActive, 'document.hidden:', document.hidden);
+        addLog('visibilitychange - isTabActive: ' + isTabActive);
+        
+        if (isTabActive) {
+          console.log('[TabManager] Tab active - stopping blink');
+          addLog('Tab active - stopping blink');
+          stopBlinking();
+          setFavicon('default');
+          document.title = originalTitle;
+          updateStatus('active');
+        } else {
+          console.log('[TabManager] Tab hidden - unreadCount:', unreadCount);
+          addLog('Tab hidden - unreadCount: ' + unreadCount);
+          if (unreadCount > 0) {
+            startBlinking();
+          }
+        }
+      });
+
+      // Also handle focus/blur for better UX
+      window.addEventListener('focus', function () {
+        console.log('[TabManager] Window focus');
+        addLog('Window focus');
+        isTabActive = true;
+        stopBlinking();
+        setFavicon('default');
+        updateStatus('active');
+      });
+
+      window.addEventListener('blur', function () {
+        console.log('[TabManager] Window blur');
+        addLog('Window blur');
+        isTabActive = false;
+        updateStatus('inactive');
+      });
+
+      function setFavicon(type) {
+        console.log('[TabManager] setFavicon:', type);
+        addLog('setFavicon: ' + type);
+        
+        var links = document.getElementsByTagName('link');
+        var iconLink = null;
+
+        for (var i = 0; i < links.length; i++) {
+          if (links[i].rel.indexOf('icon') !== -1) {
+            iconLink = links[i];
+            break;
+          }
+        }
+
+        if (!iconLink) {
+          console.log('[TabManager] Creating new favicon link');
+          addLog('Creating new favicon link');
+          iconLink = document.createElement('link');
+          iconLink.rel = 'icon';
+          iconLink.type = 'image/svg+xml';
+          document.head.appendChild(iconLink);
+        }
+
+        switch (type) {
+          case 'notification':
+            iconLink.href = 'assets/img/favicon-notification.svg';
+            break;
+          case 'typing':
+            iconLink.href = 'assets/img/favicon-typing.svg';
+            break;
+          default:
+            iconLink.href = 'assets/img/favicon-default.svg';
+            break;
+        }
+      }
+
+      function startBlinking() {
+        if (isBlinking || isTabActive) {
+          console.log('[TabManager] startBlinking skipped - isBlinking:', isBlinking, 'isTabActive:', isTabActive);
+          addLog('startBlinking SKIPPED');
+          return;
+        }
+        console.log('[TabManager] startBlinking - unreadCount:', unreadCount);
+        addLog('▶ START BLINKING (unread: ' + unreadCount + ')');
+        
+        isBlinking = true;
+        blinkCount = 0;
+        setFavicon('notification');
+        updateStatus('blinking');
+
+        blinkInterval = setInterval(function () {
+          blinkCount++;
+          if (blinkCount % 2 === 0) {
+            document.title = originalTitle;
+            console.log('[TabManager] Blink - original title');
+            addLog('◀ Title: ' + originalTitle);
+          } else {
+            var msg =
+              unreadCount > 1
+                ? '(' + unreadCount + ') Pesan Baru — Messager'
+                : '(1) Pesan Baru — Messager';
+            document.title = msg;
+            console.log('[TabManager] Blink - notification title:', msg);
+            addLog('▶ Title: ' + msg);
+          }
+        }, 1000);
+      }
+
+      function stopBlinking() {
+        console.log('[TabManager] stopBlinking - isBlinking:', isBlinking);
+        if (!isBlinking) return;
+        
+        isBlinking = false;
+        if (blinkInterval) {
+          clearInterval(blinkInterval);
+          blinkInterval = null;
+          console.log('[TabManager] Blink interval cleared');
+          addLog('⏹ Blink interval cleared');
+        }
+        document.title = originalTitle;
+        updateStatus('active');
+      }
+
+      function notifyNewMessage(count) {
+        unreadCount = count || unreadCount + 1;
+        console.log('[TabManager] notifyNewMessage - unreadCount:', unreadCount, 'isTabActive:', isTabActive);
+        addLog('📩 New message (unread: ' + unreadCount + ', active: ' + isTabActive + ')');
+        
+        document.getElementById('unreadCount').textContent = unreadCount;
+
+        if (!isTabActive) {
+          startBlinking();
+        }
+      }
+
+      function resetUnreadCount() {
+        console.log('[TabManager] resetUnreadCount');
+        addLog('🔄 Reset unread count');
+        unreadCount = 0;
+        document.getElementById('unreadCount').textContent = '0';
+        
+        if (isTabActive) {
+          stopBlinking();
+          setFavicon('default');
+        }
+      }
+
+      // Initialize favicon
+      setFavicon('default');
+
+      function updateStatus(status) {
+        var el = document.getElementById('statusTab');
+        var tabStatus = document.getElementById('tabStatus');
+        var blinkStatus = document.getElementById('blinkStatus');
+        
+        el.className = 'status ' + status;
+        
+        switch(status) {
+          case 'active':
+            el.innerHTML = '<strong>Status:</strong> Tab Aktif ✅';
+            tabStatus.textContent = 'Active';
+            blinkStatus.textContent = 'Not Blinking';
+            break;
+          case 'inactive':
+            el.innerHTML = '<strong>Status:</strong> Tab Tidak Aktif ⚠️';
+            tabStatus.textContent = 'Inactive';
+            blinkStatus.textContent = 'Ready to Blink';
+            break;
+          case 'blinking':
+            el.innerHTML = '<strong>Status:</strong> BLINKING AKTIF 🔔';
+            tabStatus.textContent = 'Inactive (Blinking)';
+            blinkStatus.textContent = 'BLINKING!';
+            break;
+        }
+      }
+
+      return {
+        notifyNewMessage: notifyNewMessage,
+        resetUnreadCount: resetUnreadCount,
+        setTyping: function (isTyping) {
+          if (!isTabActive && isTyping) {
+            setFavicon('typing');
+          } else if (!isTabActive) {
+            setFavicon('default');
+          }
+        }
+      };
+    })();
+
+    // Helper functions
+    function simulateMessage() {
+      TabManager.notifyNewMessage();
+    }
+
+    function simulateTyping() {
+      var isTyping = confirm('OK = Typing started\nCancel = Typing stopped');
+      TabManager.setTyping(isTyping);
+    }
+
+    function resetBlink() {
+      TabManager.resetUnreadCount();
+      document.title = 'Test Tab Blink - Messager';
+      addLog('🔄 Manual reset');
+    }
+
+    function addLog(message) {
+      var logContainer = document.getElementById('logContainer');
+      var entry = document.createElement('div');
+      entry.className = 'log-entry';
+      var timestamp = new Date().toLocaleTimeString();
+      entry.textContent = '[' + timestamp + '] ' + message;
+      logContainer.appendChild(entry);
+      logContainer.scrollTop = logContainer.scrollHeight;
+    }
+  </script>
+
+</body>
+</html>

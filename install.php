@@ -90,7 +90,11 @@ try {
         .alert-success { background: #dcf8c6; color: #128c7e; border: 1px solid #c7e8b0; }
         .alert-error { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
         .hint { font-size: 12px; color: #999; margin-top: 20px; text-align: center; }
+        .logo i { font-size: 50px; }
     </style>
+    
+    <!-- Font Awesome (Local) -->
+    <link rel="stylesheet" href="assets/fontawesome/css/all.min.css"/>
 </head>
 <body>
 
@@ -140,7 +144,5 @@ try {
         Pastikan MySQL Server (XAMPP/WAMP) sudah berjalan.
     </div>
 </div>
-
-<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
 </body>
 </html>

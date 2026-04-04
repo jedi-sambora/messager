@@ -6,6 +6,9 @@
   <meta name="description" content="Messager — Internal Office Messenger. Komunikasi real-time antar karyawan di jaringan lokal."/>
   <title>Messager — Office Chat</title>
 
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon-default.svg"/>
+
   <!-- Kendo UI -->
   <link rel="stylesheet" href="assets/kendo/styles/kendo.common-material.min.css"/>
   <link rel="stylesheet" href="assets/kendo/styles/kendo.material.min.css"/>
@@ -16,10 +19,8 @@
   <!-- App CSS -->
   <link rel="stylesheet" href="assets/css/app.css"/>
 
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <!-- Google Fonts (Local) -->
+  <link rel="stylesheet" href="assets/fonts/inter.css"/>
 </head>
 <body>
 
@@ -213,8 +214,13 @@
       var host = window.location.hostname || 'localhost';
       var script = document.createElement('script');
       script.src = 'http://' + host + ':3000/socket.io/socket.io.js';
+      script.onload = function(){
+        console.log('[Messager] ✅ Socket.io client loaded successfully');
+      };
       script.onerror = function(){
-        console.warn('[Messager] Socket.io client script failed to load from port 3000. Real-time features disabled.');
+        console.warn('[Messager] ⚠️ Socket.io client failed to load from port 3000.');
+        console.warn('[Messager] 💡 To enable real-time features, run: node server.js');
+        console.warn('[Messager] 💡 Or double-click: start.bat');
         window.io = null;
       };
       document.head.appendChild(script);
