@@ -11,7 +11,13 @@
       "Bash(powershell *)",
       "Bash(node *)",
       "Bash(git checkout *)",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git pull *)",
+      "Bash(git stash)",
+      "Bash(git stash *)",
+      "Bash(tasklist)"
     ]
   },
   "$version": 3

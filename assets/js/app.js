@@ -748,6 +748,10 @@
 		$('#chat').show();
 		$('#hintLine').show();
 
+		// Hide and remove reply preview when switching peers
+		$('#replyPreviewBar').remove();
+		state.replyTo = null;
+
 		clearChat();
 		pollMessages(true);
 		markRead(u.id);
@@ -780,6 +784,55 @@
 			$('#chat').empty();
 		}
 		initChat();
+	}
+
+	// ═══════ REPLY ═══════
+	function showReplyPreview(msgId, senderName, text) {
+		if (!msgId || !senderName) return;
+		state.replyTo = {
+			id: msgId,
+			sender_name: senderName,
+			text: text || ''
+		};
+
+		// Create or update reply preview inside chat footer
+		var $chatFooter = $('#chat').find('.k-message-box, .k-chat-footer').first();
+		if ($chatFooter.length === 0) return;
+
+		var $previewBar = $('#replyPreviewBar');
+		if ($previewBar.length === 0) {
+			// Create preview bar dynamically
+			$previewBar = $(
+				'<div class="reply-preview-bar" id="replyPreviewBar" style="display:none">' +
+					'<div class="reply-preview-content">' +
+					'<div class="reply-preview-sender" id="replyPreviewSender"></div>' +
+					'<div class="reply-preview-text" id="replyPreviewText"></div>' +
+					'</div>' +
+					'<button class="reply-preview-close" id="btnCloseReply" title="Batalkan balasan" aria-label="Close Reply">' +
+					'<i class="fa-solid fa-xmark"></i>' +
+					'</button>' +
+					'</div>'
+			);
+			$previewBar.insertBefore($chatFooter);
+		}
+
+		$('#replyPreviewSender').text('↩ Balas ke ' + senderName);
+		$('#replyPreviewText').text(text || '[Media]');
+		$('#replyPreviewBar').stop(true).slideDown(150);
+
+		// Focus input
+		var $ta = $('#chat').find('textarea').first();
+		if ($ta.length) $ta.trigger('focus');
+	}
+
+	function hideReplyPreview() {
+		state.replyTo = null;
+		var $bar = $('#replyPreviewBar');
+		if ($bar.length > 0) {
+			$bar.stop(true).slideUp(150, function () {
+				$(this).remove(); // Remove from DOM after hiding
+			});
+		}
 	}
 
 	// ═══════ FORWARD ═══════
@@ -949,6 +1002,13 @@
 		// Cache for reply/forward lookup
 		state.messageCache[m.id] = m;
 
+		// Determine sender name for reply purposes (DEFINE EARLY for use in buttons)
+		var senderDisplayName = fromMe
+			? state.me.nickname
+			: state.peer
+				? state.peer.nickname
+				: 'Peer';
+
 		var timeStr = fmtTime(m.created_at);
 		var tickHtml = '';
 		if (fromMe) {
@@ -965,11 +1025,16 @@
 		var timeBlock =
 			'<span class="msg-time">' + escapeHtml(timeStr) + tickHtml + '</span>';
 
-		// Build action buttons (forward + delete)
+		// Build action buttons (reply + forward + delete)
 		var actionBtns =
 			'<div class="msg-actions" data-id="' +
 			m.id +
 			'">' +
+			'<button class="msg-action-btn msg-reply-btn" data-id="' +
+			m.id +
+			'" data-sender-name="' +
+			escapeHtml(senderDisplayName) +
+			'" title="Balas"><i class="fa-solid fa-reply"></i></button>' +
 			'<button class="msg-action-btn msg-fwd-btn" data-id="' +
 			m.id +
 			'" title="Teruskan"><i class="fa-solid fa-share"></i></button>' +
@@ -990,12 +1055,20 @@
 				'</div>';
 		}
 
-		// Determine sender name for reply purposes
-		var senderDisplayName = fromMe
-			? state.me.nickname
-			: state.peer
-				? state.peer.nickname
-				: 'Peer';
+		// Reply quote
+		var replyQuote = '';
+		if (m.reply_to_id && m.reply_text && m.reply_sender_name) {
+			replyQuote =
+				'<div class="reply-quote">' +
+				'<div class="reply-quote-sender">' +
+				escapeHtml(m.reply_sender_name) +
+				'</div>' +
+				'<div class="reply-quote-text">' +
+				escapeHtml(m.reply_text) +
+				'</div>' +
+				'</div>';
+		}
+
 		var dataAttr =
 			'data-msg-id="' +
 			m.id +
@@ -1012,6 +1085,7 @@
 				'>' +
 				actionBtns +
 				fwdLabel +
+				replyQuote +
 				'<div class="msg-text-body">' +
 				escapeHtml(m.message_text || '') +
 				'</div>' +
@@ -1024,6 +1098,7 @@
 				'>' +
 				actionBtns +
 				fwdLabel +
+				replyQuote +
 				'<div class="img-message"><a href="' +
 				escapeHtml(m.file_url) +
 				'" target="_blank" rel="noopener"><img src="' +
@@ -1043,6 +1118,7 @@
 				'>' +
 				actionBtns +
 				fwdLabel +
+				replyQuote +
 				'<div style="max-width:320px"><video controls style="max-width:100%;border-radius:12px" preload="metadata"><source src="' +
 				escapeHtml(m.file_url) +
 				'"></video></div>' +
@@ -1064,6 +1140,7 @@
 				'>' +
 				actionBtns +
 				fwdLabel +
+				replyQuote +
 				'<a href="' +
 				escapeHtml(m.file_url) +
 				'" target="_blank" rel="noopener" class="file-message"><div class="file-icon"><i class="fa-solid fa-file-arrow-down"></i></div><div class="file-info"><div class="file-info-name">' +
@@ -1079,6 +1156,7 @@
 				'>' +
 				actionBtns +
 				fwdLabel +
+				replyQuote +
 				'<div class="msg-text-body">' +
 				escapeHtml(m.message_text || '[Media]') +
 				'</div>' +
@@ -1143,7 +1221,7 @@
 					file_type: 'none',
 					status: 1,
 					type: 'text',
-					reply_to_id: postData.reply_to_id || null, // Ensure reply_to_id is transmitted
+					reply_to_id: postData.reply_to_id || null,
 					reply_text: state.replyTo ? state.replyTo.text : null,
 					reply_sender_name: state.replyTo ? state.replyTo.sender_name : null,
 					created_at: r.created_at || new Date().toISOString()
@@ -1151,7 +1229,8 @@
 				state.isTyping = false;
 				emitTyping(state.peer.id, false);
 			}
-			// Clear reply state
+			// Clear reply state after sending
+			hideReplyPreview();
 			pollMessages(true);
 		});
 	}
@@ -1194,6 +1273,8 @@
 					created_at: new Date().toISOString()
 				});
 			}
+			// Clear reply state after upload
+			hideReplyPreview();
 			pollMessages(true);
 		});
 	}
@@ -1637,6 +1718,23 @@
 		$(document).on('click', '.msg-fwd-btn', function (ev) {
 			var msgId = $(this).attr('data-id');
 			showForwardModal(msgId);
+		});
+
+		// Delegate: Reply button
+		$(document).on('click', '.msg-reply-btn', function (ev) {
+			ev.stopPropagation();
+			ev.preventDefault();
+			var msgId = $(this).attr('data-id');
+			var senderName = $(this).attr('data-sender-name') || 'Peer';
+			// Get message text from the bubble
+			var $bubble = $(this).closest('.msg-bubble-wrap');
+			var msgText = $bubble.find('.msg-text-body').text() || '[Media]';
+			showReplyPreview(msgId, senderName, msgText);
+		});
+
+		// Close reply preview (delegated event for dynamic elements)
+		$(document).on('click', '#btnCloseReply', function () {
+			hideReplyPreview();
 		});
 
 		// Delegate: Delete button
